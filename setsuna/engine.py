@@ -4812,7 +4812,7 @@ def release_ensemble() -> bool:
 class SetsunaSession:
     """Load once, run many ROIs. The GUI keeps one per (indicator, band, model_set).
 
-    Takes fractional dF/F over the RAW-F baseline (maximin_dff_from_fluorescence), not the neuropil-corrected one.
+    Takes fractional dF/F as computed by setsuna.dff_from_fluorescence (neuropil-corrected trace over its own baseline).
     """
 
     def __init__(self, fps: float, indicator: str = "GCaMP8s", model_set: str = "auto",

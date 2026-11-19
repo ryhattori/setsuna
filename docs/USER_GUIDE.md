@@ -107,8 +107,10 @@ dff = setsuna.dff_from_fluorescence(F[iscell], Fneu[iscell], fps=30.0, neuropil_
 ```
 
 The baseline is a maximin baseline over 60 s, which follows slow drift and stays under calcium transients whatever a
-neuron's firing; the neuropil-corrected trace is divided by the raw fluorescence baseline, which stays positive even
-for dim cells next to bright neuropil. If you already have dF/F from your own pipeline, use it directly, as long as it
+neuron's firing. The neuropil-corrected trace is divided by its own baseline, the convention of the ground-truth
+recordings SETSUNA is trained on; the denominator is floored at a tenth of the raw fluorescence baseline, so a dim cell
+next to bright neuropil cannot inflate dF/F without bound. Subtract your detector's dark offset first, so that a dark
+pixel reads zero. If you already have dF/F from your own pipeline, use it directly, as long as it
 is fractional and not z-scored.
 
 **The size of dF/F matters for counts, not for timing.** SETSUNA standardizes each trace itself, but it reads the noise

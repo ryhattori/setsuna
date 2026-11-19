@@ -18,6 +18,22 @@ def test_dff_shape():
     assert d.shape == F.shape and np.isfinite(d).all()
 
 
+def test_dff_convention():
+    """Collection convention: corrected trace over its own baseline, floored at 0.1 x the raw baseline."""
+    T, fps = 3000, 10.0
+    F = np.full((3, T), 100.0, np.float32); Fneu = np.zeros((3, T), np.float32)
+    Fneu[1] = 40.0                      # corrected baseline 72 (coef 0.7): dF/F scale 1/72
+    Fneu[2] = 135.0                     # corrected baseline 5.5 < 0.1 x 100 -> floor 10
+    F[:, 1500] += 50.0                  # one transient of +50
+    d = setsuna.dff_from_fluorescence(F, Fneu, fps=fps)
+    assert np.allclose(d[:, 1500], [50 / 100, 50 / 72, 50 / 10], rtol=1e-3)
+    small = setsuna.dff_from_fluorescence(F / 100.0, Fneu / 100.0, fps=fps)    # units do not matter
+    assert np.allclose(small, d, rtol=1e-4, atol=1e-6)
+    with pytest.warns(UserWarning, match="at or below zero"):
+        neg = setsuna.dff_from_fluorescence(np.full((1, T), -5.0, np.float32), None, fps=fps)
+    assert np.isfinite(neg).all() and not neg.any()
+
+
 @pytest.mark.skipif(not _models(), reason="models not installed")
 def test_infer_runs():
     fps, T = 10.0, 3000

@@ -47,15 +47,23 @@ def _maximin(x: np.ndarray, sigma: float, win: int) -> np.ndarray:
     return ndi.maximum_filter1d(low, win, axis=1, mode="nearest").astype(np.float32, copy=False)
 
 
+#: Floor of the dF/F denominator as a fraction of the raw-fluorescence baseline (same rule as the training data).
+FLOOR_FRACTION = 0.1
+
+
 def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: float = 0.7,
                           window_s: float = 60.0, baseline_percentile: float = 20.0) -> np.ndarray:
     """Fractional dF/F for SETSUNA from raw somatic fluorescence ``F`` and neuropil ``Fneu`` (n_neurons x n_frames).
 
-        dF/F = (Fc - B_c(t)) / max(B_raw(t), 1),   Fc = F - neuropil_coefficient * Fneu
+        dF/F = (Fc - B_c(t)) / max(B_c(t), 0.1 * B_raw(t)),   Fc = F - neuropil_coefficient * Fneu
 
     B is a maximin baseline (Gaussian smoothing over max(5 frames, 1.5 s), then a rolling minimum and a rolling maximum
-    over ``window_s``), so it follows slow drift and stays under calcium transients whatever a neuron's firing. The
-    neuropil-corrected trace is in the numerator and the raw baseline in the denominator, which stays positive.
+    over ``window_s``), so it follows slow drift and stays under calcium transients whatever a neuron's firing. This is
+    the convention of the ground-truth recordings SETSUNA is trained on: the neuropil-corrected trace relative to its own
+    baseline. The denominator is floored at a tenth of the raw-fluorescence baseline, so a dim cell beside bright
+    neuropil cannot inflate dF/F without bound. Both floors are relative, so any fluorescence units work. A neuron whose
+    raw baseline is at or below zero has no defined dF/F (usually an uncorrected detector dark offset: subtract it
+    first); its frames are returned as 0 with a warning.
     Recordings shorter than two windows use a fixed percentile baseline instead. Pass ``Fneu=None`` (or a coefficient
     of 0) to skip neuropil subtraction. If you already have dF/F as a fraction (0.5 = 50 %), use it directly."""
     F = np.atleast_2d(np.asarray(F, np.float32))
@@ -72,7 +80,15 @@ def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: 
         from scipy import ndimage as ndi
         b_c = np.percentile(ndi.gaussian_filter1d(Fc, 5.0, axis=1, mode="nearest"), baseline_percentile, axis=1, keepdims=True)
         b_raw = np.percentile(ndi.gaussian_filter1d(F, 5.0, axis=1, mode="nearest"), baseline_percentile, axis=1, keepdims=True)
-    dff = (Fc - b_c) / np.maximum(b_raw, np.float32(1.0))
+    den = np.maximum(b_c, np.float32(FLOOR_FRACTION) * b_raw)
+    bad = ~(den > 0)
+    if bad.any():
+        import warnings
+        rows = int(np.any(np.broadcast_to(bad, Fc.shape), axis=1).sum())
+        warnings.warn(f"dff_from_fluorescence: {rows} neuron(s) have a fluorescence baseline at or below zero, where dF/F "
+                      "is undefined (subtract the detector's dark offset first); those frames are set to 0.", stacklevel=2)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dff = (Fc - b_c) / np.where(bad, np.float32(np.nan), den)
     dff[~np.isfinite(dff)] = 0.0
     return dff.astype(np.float32, copy=False)
 
