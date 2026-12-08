@@ -42,6 +42,11 @@ whole dataset with one version.
   times without it. It never engages at the training data's scale (outputs identical with and without it); on
   traces with dF/F 2-10 times too small it brings median counts back toward their values at the right scale and never
   lowers the median or minimum correlation.
+- The photon-noise count calibration (`setsuna.photon_calibration`, applied by the caller to reported counts of the
+  pyramidal models) is refitted for the C169 models: `photon_calibration_optA_isorel_c169_v1.json` replaces
+  `photon_calibration_optA_isorel_v1.json`. Same procedure and photon benchmark rows as before; out of fold, the
+  median count at 0.5 photons per frame goes from 4.0-10.4 times the true count to 1.4-2.6 times. JupiterScope uses
+  the same table.
 - `tools/package_models.py` writes the `.sha256` file with LF line endings, so `sha256sum -c` works on every system.
 
 **Earlier releases stay available.** Version 0.9.1 (`pip install setsuna==0.9.1`) and its models (release v0.9.0,

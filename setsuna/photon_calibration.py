@@ -1,8 +1,8 @@
 """SETSUNA's photon-noise count calibration ("option A"), without SETSUNA's model code (no torch).
 
-Under photon-limited (shot) noise the pyramidal models over-count: on the C167 photon benchmark arm
-(held out, GCaMP7f/8f/8m/8s) the predicted count at 0.5 photons per frame was 3.6-8.9x the true count, at
-1 photon 1.8-4.1x, and within ~1.0-1.5x from ~5 photons up. Correlation and spike timing are not the
+Under photon-limited (shot) noise the pyramidal models over-count: on the photon benchmark arm (held out,
+GCaMP7f/8f/8m/8s, 1-30 Hz) the C169 models' median count at 0.5 photons per frame was 4.0-10.4x the true count
+(per indicator), at 1 photon 2.1-4.6x, and close to the bright-light count from ~5 photons up. Correlation and spike timing are not the
 problem; the count is. This module estimates each ROI's photon level from its own dF/F and returns one
 divisor ``c >= 1`` per ROI for the REPORTED count and rate streams (per-frame counts, the sub-frame count
 stream, count summaries). Spike placement keeps the model's own count (user decision 2026-10-24: correcting
@@ -23,11 +23,13 @@ fired on 0.76% of rows and moved no score by more than 1e-4), or when L_hat >= L
 c = exp(h), h = interp(log L_hat) in the isotonic table of the ROI's frame-rate bin (clamped at the table's
 ends, h >= 0). One constant per ROI.
 
-The constants (photon_calibration_<version>.json beside this file) are PROVISIONAL: fitted on the C167
-pyramidal photon arm (GCaMP7f, GCaMP8f, GCaMP8m, GCaMP8s; 2026-10-23), indicator-free, per frame-rate bin.
-GCaMP6f/6s, jRGECO1a and the interneuron / spinal / all-cell-types models are not covered, so SETSUNA
-applies it to the pyramidal specialist / generalist sets only (SetsunaSession.count_calibration_applies).
-A refit on the full C167 photon arm (with per-indicator tables where they beat the pooled one) is planned.
+The constants (photon_calibration_<version>.json beside this file) are PROVISIONAL: refitted for the C169
+models (setsuna 1.0.1) by the procedure and on the photon rows of the C167 fit (GCaMP7f, GCaMP8f, GCaMP8m,
+GCaMP8s; per-fold CV models, 2026-12-08), indicator-free, per frame-rate bin. Out of fold, the median count at
+0.5 photons per frame went from 4.0-10.4x to 1.4-2.6x of the true count (pooled 6.7x -> 1.8x), at 1 photon from
+2.1-4.6x to 1.3-2.2x; bright rows (15-50 photons) are unchanged. GCaMP6f/6s, jRGECO1a and the interneuron /
+spinal / all-cell-types models are not covered, so SETSUNA applies it to the pyramidal specialist / generalist
+sets only (SetsunaSession.count_calibration_applies).
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ from pathlib import Path
 import numpy as np
 
 #: The constants file shipped with this JupiterScope (beside this module).
-CONSTANTS_FILE = "photon_calibration_optA_isorel_v1.json"
+CONSTANTS_FILE = "photon_calibration_optA_isorel_c169_v1.json"
 #: Blocks of this many frames, at least MIN_BLOCKS of them (240 frames), for the photon-level estimate.
 BLOCK = 8
 MIN_BLOCKS = 30

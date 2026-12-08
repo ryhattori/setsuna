@@ -164,3 +164,14 @@ def test_rate_smooth_is_the_smoothed_subframe_stream():
     b = setsuna.infer(dff, fps, "jGCaMP8s", tolerance_ms=None, device="cpu", bins_per_frame=a["smooth_bins_per_frame"])
     want = setsuna.smooth_rate(b["count"], fps, bins_per_frame=b["bins_per_frame"])["rate_smooth"]
     assert np.allclose(a["rate_smooth"], want, rtol=1e-3, atol=1e-4)
+
+
+def test_count_calibration_c169():
+    """The photon-noise count calibration shipped with the C169 models: dim (shot-noise) traces get a divisor > 1,
+    Gaussian-noise traces none."""
+    from setsuna import photon_calibration as P
+    assert P.version() == "optA_isorel_c169_v1"
+    rng = np.random.default_rng(7)
+    dim = (rng.poisson(0.5, 9000) / 0.5 - 1).astype(np.float32)
+    assert P.count_calibration(dim, 30.0)["c"] > 1.5
+    assert P.count_calibration(rng.normal(0, 0.1, 9000).astype(np.float32), 30.0)["c"] == 1.0
