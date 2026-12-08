@@ -22,9 +22,18 @@ decoders are unchanged. What changed in training:
 the neuropil-corrected trace over its own maximin baseline, floored at a tenth of the raw-fluorescence baseline, so a
 dim cell beside bright neuropil cannot inflate dF/F without bound. The 0.9 helper divided by the raw baseline, which
 gives dF/F about 2-3 times smaller for cytosolic GCaMP with typical neuropil. The new helper reproduces the dF/F of the
-C169 training recordings. Both floors are relative, so any fluorescence units work. A neuron whose baseline is at or
-below zero (usually an uncorrected detector dark offset) has no defined dF/F; its frames are returned as 0 with a
-warning. **Rates and counts from 1.0.1 are therefore not directly comparable with those from 0.9.x**: re-run the
+C169 training recordings. Both floors are relative, so any fluorescence units work. Frames whose baseline stays at
+or below zero after the dark-level correction below have no defined dF/F and are returned as 0, with a warning.
+
+**Dark-level correction, on by default.** When some neuron's raw-fluorescence baseline is at or below zero (the
+recording's zero sits above the level of no light, e.g. a detector or digitizer offset), `dff_from_fluorescence`
+estimates the dark level (the darkest 0.5% of the registered mean image, `mean_image=`, or else of the neurons' and
+neuropil median traces), subtracts it from F and Fneu when it is below zero, and says so in a warning;
+`return_info=True` returns the value subtracted. Recordings where every neuron's baseline is positive are not changed
+(bit for bit). `dark_offset=<number>` sets the level yourself, `dark_offset=None` turns the correction off; the
+command line has `--dark-offset` and `--mean-image`. JupiterScope applies the same correction, with the same result.
+
+**Rates and counts from 1.0.1 are therefore not directly comparable with those from 0.9.x**: re-run the
 whole dataset with one version.
 
 **Other changes.**

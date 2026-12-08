@@ -50,6 +50,10 @@ def main(argv=None) -> int:
                    help="also save rate_smooth: the sub-frame rate (spikes/s) smoothed with a Gaussian of this "
                         "sigma (ms); recommended for rate analyses: 25. Above 2 GiB it goes to <out>_rate_smooth.npy")
     r.add_argument("--neuropil-coefficient", type=float, default=0.7)
+    r.add_argument("--dark-offset", default="auto",
+                   help="fluorescence value of no light: 'auto' (default; corrects only when a neuron's raw baseline is "
+                        "at or below zero), a number, or 'none' (see setsuna.dff_from_fluorescence)")
+    r.add_argument("--mean-image", default=None, help="registered mean image (.npy) for --dark-offset auto")
     r.add_argument("--model-dir", default=None)
     r.add_argument("--device", default="auto")
     r.add_argument("--out", required=True)
@@ -79,7 +83,13 @@ def main(argv=None) -> int:
             z = np.load(a.npz); F = z["F"]; Fneu = z["Fneu"] if "Fneu" in z.files else None
         else:
             F = _load(a.F); Fneu = _load(a.Fneu) if a.Fneu else None
-        dff = setsuna.dff_from_fluorescence(F, Fneu, fps=a.fps, neuropil_coefficient=a.neuropil_coefficient)
+        dk = a.dark_offset.strip().lower()
+        dk = None if dk == "none" else ("auto" if dk == "auto" else float(dk))
+        dff, dinfo = setsuna.dff_from_fluorescence(F, Fneu, fps=a.fps, neuropil_coefficient=a.neuropil_coefficient,
+                                                   dark_offset=dk, mean_image=np.load(a.mean_image) if a.mean_image else None,
+                                                   return_info=True)
+        if dinfo["dark_offset"]:
+            print(f"dF/F: {dinfo['dark_offset']:g} (the dark level) was subtracted from F and Fneu", flush=True)
     t0 = time.time()
     smooth = a.smooth_ms if a.smooth_ms > 0 else None
     big = None

@@ -109,9 +109,25 @@ dff = setsuna.dff_from_fluorescence(F[iscell], Fneu[iscell], fps=30.0, neuropil_
 The baseline is a maximin baseline over 60 s, which follows slow drift and stays under calcium transients whatever a
 neuron's firing. The neuropil-corrected trace is divided by its own baseline, the convention of the ground-truth
 recordings SETSUNA is trained on; the denominator is floored at a tenth of the raw fluorescence baseline, so a dim cell
-next to bright neuropil cannot inflate dF/F without bound. Subtract your detector's dark offset first, so that a dark
-pixel reads zero. If you already have dF/F from your own pipeline, use it directly, as long as it
-is fractional and not z-scored.
+next to bright neuropil cannot inflate dF/F without bound. If you already have dF/F from your own pipeline, use it
+directly, as long as it is fractional and not z-scored.
+
+**Dark level.** dF/F needs fluorescence measured from the level of no light. Some recordings have their zero above
+that level (a detector or digitizer offset, so that dark pixels read below zero); dim cells then have a raw
+baseline at or below zero, where dF/F is undefined. `dff_from_fluorescence` corrects this by default
+(`dark_offset="auto"`): only when some neuron's raw baseline is at or below zero, it estimates the dark level as the
+darkest 0.5% of the registered mean image (pass it as `mean_image=`), or, without one, of the neurons' and neuropil
+median traces (a weaker estimate that can leave some cells uncorrected), and, if that level is below zero, subtracts
+it from F and Fneu and computes dF/F again. A warning says what was done; `return_info=True` also returns it
+(`info["dark_offset"]`, the value subtracted). Recordings in which every neuron's raw baseline is positive are not
+changed. Frames still at or below zero are set to 0, with a warning. Pass a number (`dark_offset=-40` if dark pixels
+read -40) to set the dark level yourself, or `dark_offset=None` to turn the correction off. JupiterScope applies the
+same correction.
+
+```python
+dff, info = setsuna.dff_from_fluorescence(F, Fneu, fps=30.0, mean_image=np.load("mean_image.npy"), return_info=True)
+info["dark_offset"]    # 0.0 when nothing was subtracted
+```
 
 **The size of dF/F matters for counts, not for timing.** SETSUNA standardizes each trace itself, but it reads the noise
 level from the fractional dF/F, and the models were trained on dF/F in the convention of `dff_from_fluorescence`.
@@ -140,7 +156,7 @@ or from the command line:
 
     setsuna run --npz traces.npz --fps 30 --indicator jGCaMP8s --tolerance-ms 10 --out spikes.npz
 
-(`traces.npz` holds `F` and optionally `Fneu`; `--dff file.npy` takes dF/F directly.) The output file holds `rate`,
+(`traces.npz` holds `F` and optionally `Fneu`; `--dff file.npy` takes dF/F directly; `--mean-image mean_image.npy` and `--dark-offset auto|<number>|none` control the dark-level correction.) The output file holds `rate`,
 `nu`, `rate_smooth` and `t_smooth`, and the spike times as `spike_neuron` and `spike_time`.
 
 **Rates only.** `tolerance_ms=None` (command line: `--no-spikes`) skips the spike decoder and returns `rate` and `nu`.

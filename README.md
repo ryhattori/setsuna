@@ -37,9 +37,6 @@ beforehand, run
 
     setsuna download-models
 
-What changed in each version: [CHANGELOG.md](CHANGELOG.md). Version 1.0.1 ships new models (C169) and a new
-dF/F default in `dff_from_fluorescence`; versions 0.9.x and their models (release v0.9.0) remain available.
-
 ## Documentation
 
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md): installing, a demo notebook on a recording with electrophysiology (`examples/demo.ipynb`),

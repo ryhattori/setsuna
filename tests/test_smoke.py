@@ -30,8 +30,59 @@ def test_dff_convention():
     small = setsuna.dff_from_fluorescence(F / 100.0, Fneu / 100.0, fps=fps)    # units do not matter
     assert np.allclose(small, d, rtol=1e-4, atol=1e-6)
     with pytest.warns(UserWarning, match="at or below zero"):
-        neg = setsuna.dff_from_fluorescence(np.full((1, T), -5.0, np.float32), None, fps=fps)
+        neg = setsuna.dff_from_fluorescence(np.full((1, T), -5.0, np.float32), None, fps=fps, dark_offset=None)
     assert np.isfinite(neg).all() and not neg.any()
+
+
+def _true_recording(n=9, T=2400, seed=21):
+    """Integer-valued fluorescence above no light (adding and removing an integer offset is exact), dim cells first."""
+    rng = np.random.default_rng(seed)
+    base = rng.integers(3, 300, (n, 1)).astype(np.float32)
+    base[:3] = np.array([[3.0], [5.0], [8.0]], np.float32)
+    F = np.round(base + rng.gamma(0.3, 20, (n, T)) + 2 * rng.standard_normal((n, T)))
+    Fneu = np.round(0.3 * base + 2 * rng.standard_normal((n, T)))
+    return F.astype(np.float32), Fneu.astype(np.float32)
+
+
+def _mean_image(dark):
+    img = np.random.default_rng(5).uniform(5, 400, (120, 160))
+    img[:, :8] = 0.0                                                  # unlabelled edge: no light (5 % of pixels)
+    return (img + dark).astype(np.float32)
+
+
+def test_dark_offset_injected_is_recovered():
+    """A recording whose zero is 40 above the level of no light gets its true dF/F back, bit for bit."""
+    F, Fneu = _true_recording()
+    want = setsuna.dff_from_fluorescence(F, Fneu, fps=10.0)
+    with pytest.warns(UserWarning, match="subtracted from F and Fneu"):
+        got, info = setsuna.dff_from_fluorescence(F - 40, Fneu - 40, fps=10.0, mean_image=_mean_image(-40.0),
+                                                  return_info=True)
+    np.testing.assert_array_equal(got, want)
+    assert info["dark_offset"] == -40.0 and "mean image" in info["dark_offset_source"]
+    assert info["neurons_baseline_at_or_below_zero_before"] > 0 and info["neurons_baseline_at_or_below_zero_after"] == 0
+    np.testing.assert_array_equal(setsuna.dff_from_fluorescence(F - 40, Fneu - 40, fps=10.0, dark_offset=-40.0), want)
+
+
+def test_dark_offset_default_leaves_good_recordings_unchanged():
+    F, Fneu = _true_recording()
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                                # no correction, no warning
+        a, info = setsuna.dff_from_fluorescence(F, Fneu, fps=10.0, mean_image=_mean_image(-40.0), return_info=True)
+    b = setsuna.dff_from_fluorescence(F, Fneu, fps=10.0, dark_offset=None)
+    np.testing.assert_array_equal(a, b)
+    assert info["dark_offset"] == 0.0 and info["neurons_baseline_at_or_below_zero_before"] == 0
+
+
+def test_dark_offset_partial_and_none():
+    F, Fneu = _true_recording()
+    with pytest.warns(UserWarning, match="still have frames"):        # the estimate covers only part of the offset
+        _, info = setsuna.dff_from_fluorescence(F - 40, Fneu - 40, fps=10.0, mean_image=_mean_image(-10.0), return_info=True)
+    assert info["dark_offset"] == -10.0 and info["neurons_baseline_at_or_below_zero_after"] > 0
+    with pytest.warns(UserWarning, match="no correction was made"):   # darkest pixels at zero: nothing to subtract
+        d, info = setsuna.dff_from_fluorescence(F - 40, Fneu - 40, fps=10.0, mean_image=_mean_image(0.0), return_info=True)
+    assert info["dark_offset"] == 0.0
+    np.testing.assert_array_equal(d, setsuna.dff_from_fluorescence(F - 40, Fneu - 40, fps=10.0, dark_offset=None))
 
 
 @pytest.mark.skipif(not _models(), reason="models not installed")

@@ -51,24 +51,15 @@ def _maximin(x: np.ndarray, sigma: float, win: int) -> np.ndarray:
 FLOOR_FRACTION = 0.1
 
 
-def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: float = 0.7,
-                          window_s: float = 60.0, baseline_percentile: float = 20.0) -> np.ndarray:
-    """Fractional dF/F for SETSUNA from raw somatic fluorescence ``F`` and neuropil ``Fneu`` (n_neurons x n_frames).
+#: The dark level for dark_offset="auto": this percentile of the mean image's pixels (the darkest 0.5 %: vessels,
+#: unlabelled tissue, the field's edges, which collect almost no light). Same rule as JupiterScope's dF/F.
+DARK_PERCENTILE = 0.5
 
-        dF/F = (Fc - B_c(t)) / max(B_c(t), 0.1 * B_raw(t)),   Fc = F - neuropil_coefficient * Fneu
 
-    B is a maximin baseline (Gaussian smoothing over max(5 frames, 1.5 s), then a rolling minimum and a rolling maximum
-    over ``window_s``), so it follows slow drift and stays under calcium transients whatever a neuron's firing. This is
-    the convention of the ground-truth recordings SETSUNA is trained on: the neuropil-corrected trace relative to its own
-    baseline. The denominator is floored at a tenth of the raw-fluorescence baseline, so a dim cell beside bright
-    neuropil cannot inflate dF/F without bound. Both floors are relative, so any fluorescence units work. A neuron whose
-    raw baseline is at or below zero has no defined dF/F (usually an uncorrected detector dark offset: subtract it
-    first); its frames are returned as 0 with a warning.
-    Recordings shorter than two windows use a fixed percentile baseline instead. Pass ``Fneu=None`` (or a coefficient
-    of 0) to skip neuropil subtraction. If you already have dF/F as a fraction (0.5 = 50 %), use it directly."""
-    F = np.atleast_2d(np.asarray(F, np.float32))
+def _dff_core(F, Fneu, fps, neuropil_coefficient, window_s, baseline_percentile):
+    """(dF/F with undefined frames at 0, undefined-frame mask, raw baseline) for float32 F / Fneu (n_neurons x n_frames)."""
     if Fneu is not None and neuropil_coefficient:
-        Fc = F - np.float32(neuropil_coefficient) * np.atleast_2d(np.asarray(Fneu, np.float32))
+        Fc = F - np.float32(neuropil_coefficient) * Fneu
     else:
         Fc = F
     fps = float(fps or 0.0)
@@ -82,15 +73,122 @@ def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: 
         b_raw = np.percentile(ndi.gaussian_filter1d(F, 5.0, axis=1, mode="nearest"), baseline_percentile, axis=1, keepdims=True)
     den = np.maximum(b_c, np.float32(FLOOR_FRACTION) * b_raw)
     bad = ~(den > 0)
-    if bad.any():
-        import warnings
-        rows = int(np.any(np.broadcast_to(bad, Fc.shape), axis=1).sum())
-        warnings.warn(f"dff_from_fluorescence: {rows} neuron(s) have a fluorescence baseline at or below zero, where dF/F "
-                      "is undefined (subtract the detector's dark offset first); those frames are set to 0.", stacklevel=2)
     with np.errstate(divide="ignore", invalid="ignore"):
         dff = (Fc - b_c) / np.where(bad, np.float32(np.nan), den)
     dff[~np.isfinite(dff)] = 0.0
-    return dff.astype(np.float32, copy=False)
+    return dff.astype(np.float32, copy=False), np.broadcast_to(bad, Fc.shape), b_raw
+
+
+def _neurons_baseline_nonpositive(F, b_raw) -> int:
+    """Neurons (with any finite value) whose raw-fluorescence baseline is at or below zero in some frame."""
+    hit = np.any(np.broadcast_to(~(b_raw > 0), F.shape), axis=1)
+    return int(np.count_nonzero(hit & np.isfinite(F).any(axis=1)))
+
+
+def estimate_dark_level(F, Fneu=None, mean_image=None) -> "tuple[float, str]":
+    """(dark level, where it came from): the fluorescence value of no light, in the traces' units, for a recording whose
+    zero is not at true dark (a detector or digitizer offset whose dark pixels read below zero). From ``mean_image``
+    (the registered movie's mean image) when given: the DARK_PERCENTILE percentile of its finite pixels -- averaging
+    over the recording removes the noise, so the darkest pixels sit at the dark level plus the little light they get.
+    Otherwise the same percentile of the neurons' and neuropil's median traces, a weaker estimate (no truly dark pixels
+    among them) that can only under-correct. (nan, "") when neither is available. Same rule as JupiterScope."""
+    import warnings
+    if mean_image is not None:
+        img = np.asarray(mean_image, dtype=np.float64)
+        img = img[np.isfinite(img)]
+        if img.size >= 100:
+            return float(np.percentile(img, DARK_PERCENTILE)), f"darkest {DARK_PERCENTILE:g}% of the mean image"
+    rows = [np.atleast_2d(np.asarray(x, dtype=np.float32)) for x in (F, Fneu) if x is not None]
+    if rows:
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            med = np.concatenate([np.nanmedian(r, axis=1) for r in rows if r.shape[1]])
+        med = med[np.isfinite(med)]
+        if med.size:
+            return (float(np.percentile(med, DARK_PERCENTILE)),
+                    f"darkest {DARK_PERCENTILE:g}% of the neurons' and neuropil median traces")
+    return float("nan"), ""
+
+
+def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: float = 0.7,
+                          window_s: float = 60.0, baseline_percentile: float = 20.0, dark_offset="auto",
+                          mean_image=None, return_info: bool = False):
+    """Fractional dF/F for SETSUNA from raw somatic fluorescence ``F`` and neuropil ``Fneu`` (n_neurons x n_frames).
+
+        dF/F = (Fc - B_c(t)) / max(B_c(t), 0.1 * B_raw(t)),   Fc = F - neuropil_coefficient * Fneu
+
+    B is a maximin baseline (Gaussian smoothing over max(5 frames, 1.5 s), then a rolling minimum and a rolling maximum
+    over ``window_s``), so it follows slow drift and stays under calcium transients whatever a neuron's firing. This is
+    the convention of the ground-truth recordings SETSUNA is trained on: the neuropil-corrected trace relative to its own
+    baseline. The denominator is floored at a tenth of the raw-fluorescence baseline, so a dim cell beside bright
+    neuropil cannot inflate dF/F without bound. Both floors are relative, so any fluorescence units work.
+    Recordings shorter than two windows use a fixed percentile baseline instead. Pass ``Fneu=None`` (or a coefficient
+    of 0) to skip neuropil subtraction. If you already have dF/F as a fraction (0.5 = 50 %), use it directly.
+
+    Dark level. F must be fluorescence above the level of no light. Where a neuron's raw baseline is at or below zero,
+    dF/F is undefined; that happens when the recording's zero sits above the level of no light (a detector or
+    digitizer offset whose dark pixels read below zero). ``dark_offset``:
+      * "auto" (default): when, and only when, some neuron's raw baseline is at or below zero, estimate the dark level
+        (estimate_dark_level: the darkest 0.5 % of ``mean_image``, the registered movie's mean image, if given; else
+        of the neurons' and neuropil median traces) and, if it is below zero, subtract it from F and Fneu and compute
+        dF/F again, with a warning saying what was done. A recording where every neuron's raw baseline is positive is
+        not touched. JupiterScope applies the same correction.
+      * a number: the fluorescence value of no light, subtracted from F and Fneu first (e.g. -40 if dark pixels read -40).
+      * None: no correction.
+    Frames still at or below zero are returned as 0, with a warning.
+    ``return_info=True`` returns (dF/F, info): info["dark_offset"] is the value subtracted from F and Fneu (0.0 when
+    none), with how it was found and how many neurons had a baseline at or below zero before and after."""
+    import warnings
+    F = np.atleast_2d(np.asarray(F, np.float32))
+    N = None if Fneu is None else np.atleast_2d(np.asarray(Fneu, np.float32))
+    auto = isinstance(dark_offset, str)
+    if auto and dark_offset != "auto":
+        raise ValueError("dark_offset must be 'auto', a number or None")
+    info = {"dark_offset": 0.0, "dark_offset_source": "", "neurons_baseline_at_or_below_zero_before": 0,
+            "neurons_baseline_at_or_below_zero_after": 0}
+
+    def shifted(level):
+        shift = np.float32(-level)
+        return ((F + shift).astype(np.float32, copy=False),
+                None if N is None else (N + shift).astype(np.float32, copy=False), float(-shift))
+
+    if dark_offset is not None and not auto:
+        level = float(dark_offset)
+        if not np.isfinite(level):
+            raise ValueError("dark_offset must be a finite number")
+        if level != 0.0:
+            F, N, sub = shifted(level)
+            info.update(dark_offset=sub, dark_offset_source="given")
+    dff, bad, b_raw = _dff_core(F, N, fps, neuropil_coefficient, window_s, baseline_percentile)
+    n_before = _neurons_baseline_nonpositive(F, b_raw)
+    info["neurons_baseline_at_or_below_zero_before"] = info["neurons_baseline_at_or_below_zero_after"] = n_before
+    if auto and n_before:
+        dark, src = estimate_dark_level(F, N, mean_image)
+        info["dark_offset_source"] = src
+        if np.isfinite(dark) and dark < 0:
+            F2, N2, sub = shifted(dark)
+            dff, bad, b_raw = _dff_core(F2, N2, fps, neuropil_coefficient, window_s, baseline_percentile)
+            n_after = _neurons_baseline_nonpositive(F2, b_raw)
+            info.update(dark_offset=sub, neurons_baseline_at_or_below_zero_after=n_after)
+            warnings.warn(
+                f"dff_from_fluorescence: {n_before} neuron(s) had a fluorescence baseline at or below zero, so the "
+                f"recording's zero is above the level of no light. The dark level was estimated at {dark:.4g} (from the "
+                f"{src}) and subtracted from F and Fneu before computing dF/F. "
+                + (f"{n_after} neuron(s) still have frames with a baseline at or below zero (set to 0)." if n_after
+                   else "Every neuron now has a positive baseline.")
+                + " Pass dark_offset=None to turn this off, or a number to set the dark level yourself.", stacklevel=2)
+        else:
+            warnings.warn(
+                f"dff_from_fluorescence: {n_before} neuron(s) have a fluorescence baseline at or below zero, and no dark "
+                f"level below the recording's zero was found ({src or 'no mean image or traces'}); no correction was "
+                "made.", stacklevel=2)
+    if bad.any():
+        rows = int(np.any(bad, axis=1).sum())
+        warnings.warn(f"dff_from_fluorescence: {rows} neuron(s) have a fluorescence baseline at or below zero, where "
+                      "dF/F is undefined; those frames are set to 0. The recording's zero is probably above the level "
+                      "of no light by more than could be estimated: pass mean_image= or the dark level as dark_offset.",
+                      stacklevel=2)
+    return (dff, info) if return_info else dff
 
 
 class Session:
