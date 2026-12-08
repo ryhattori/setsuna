@@ -7,7 +7,7 @@ design, conditioned on frame rate, noise level, indicator and cell type, serves 
 levels of real experiments, and generalizes across indicators and cell types, including those for which no simultaneous
 electrophysiology was available in training.
 
-![SETSUNA network](docs/img/network.png)
+![SETSUNA network](https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/img/network.png)
 
 The trace is conditioned additively on frame rate, noise level, indicator and cell type and processed by two conformer
 branches mixed by a gate; a count head and a within-frame head return 512 sub-bins per frame, from which the rate and
@@ -39,7 +39,7 @@ beforehand, run
 
 ## Documentation
 
-[docs/USER_GUIDE.md](docs/USER_GUIDE.md): installing, a demo notebook on a recording with electrophysiology (`examples/demo.ipynb`),
+[docs/USER_GUIDE.md](https://github.com/ryhattori/setsuna/blob/main/docs/USER_GUIDE.md): installing, a demo notebook on a recording with electrophysiology (`examples/demo.ipynb`),
 preparing input, choosing the indicator, cell type and timing tolerance, rates-only and sub-frame outputs, and
 reading the output.
 
@@ -57,4 +57,4 @@ Copyright (C) 2026 Ryoma Hattori.
 SETSUNA, including its trained models, is free software: you can redistribute it and/or modify it under the terms of the GNU General
 Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
 later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
-warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](https://github.com/ryhattori/setsuna/blob/main/LICENSE) for the full text.
