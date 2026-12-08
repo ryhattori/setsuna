@@ -38,7 +38,7 @@ def main():
             z.writestr(zipfile.ZipInfo(n, date_time=STAMP), data)
         z.writestr(zipfile.ZipInfo("SHA256SUMS.txt", date_time=STAMP), "\n".join(sums) + "\n")
     digest = hashlib.sha256(zpath.read_bytes()).hexdigest()
-    (out / (zpath.name + ".sha256")).write_text("%s  %s\n" % (digest, zpath.name))
+    (out / (zpath.name + ".sha256")).write_text("%s  %s\n" % (digest, zpath.name), newline="\n")   # LF on every OS (sha256sum -c)
     print("%s: %d checkpoints, %.1f MB, sha256 %s" % (zpath, len(names), zpath.stat().st_size / 1e6, digest))
 
 

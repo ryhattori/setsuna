@@ -13,12 +13,12 @@ whenever (n - W) is not a multiple of W//2, and whole traces shorter than one wi
 
 Checkpoint sets (in the folder default_model_dir() finds: $JUPITERSCOPE_SETSUNA_MODEL_DIR,
 <runtime>/SETSUNA where the GUI's "Get SETSUNA models" installs them, or Pretrained_models/SETSUNA/):
-  specialists : bsr_FOftDEPLOYSYM24C167_<IND>_<BAND>_s{1,2,3}.pt   (per indicator; GT-known)
-  generalist  : bsr_GTUftDEPLOYSYM24C167_ALL_<BAND>_s{1,2,3}.pt    (indicator-agnostic set)
-  interneurons: bsr_INabSYM24C167FIN_allin_<REGIME>_<BAND>_f0_s{1,2,3}.pt   (named indicators)
-                bsr_INabSYM24C167GTU_allin_ALL_<BAND>_f0_s{1,2,3}.pt       ('Other' indicator)
-  spinal cord : bsr_SPabC167_pooled_s1sp_GCaMP6s_<BAND>_fD_s{1,2,3}.pt      (excitatory + inhibitory)
-  other / not-listed cell types: bsr_INabALLCTSYM24C167_<SET>_<BAND>_s{1,2,3}.pt  (all six cell types; SET =
+  specialists : bsr_FOftDEPLOYSYM24C169_<IND>_<BAND>_s{1,2,3}.pt   (per indicator; GT-known)
+  generalist  : bsr_GTUftDEPLOYSYM24C169_ALL_<BAND>_s{1,2,3}.pt    (indicator-agnostic set)
+  interneurons: bsr_INabSYM24C169FIN_allin_<REGIME>_<BAND>_f0_s{1,2,3}.pt   (named indicators)
+                bsr_INabSYM24C169GTU_allin_ALL_<BAND>_f0_s{1,2,3}.pt       ('Other' indicator)
+  spinal cord : bsr_SPabC169_pooled_s1sp_GCaMP6s_<BAND>_fD_s{1,2,3}.pt      (excitatory + inhibitory)
+  other / not-listed cell types: bsr_INabALLCTSYM24C169_<SET>_<BAND>_s{1,2,3}.pt  (all six cell types; SET =
                 GCaMP6f, GCaMP8s, GCaMP6s or ALL; optional -- without them 'other' runs the pyramidal sets)
 
 The pyramidal sets were trained pyramidal-only (cell_type id 0). Passing another cell-type id
@@ -29,11 +29,10 @@ inhibitory) and is the only family that may receive them. Two cell types are not
 'unknown' (probably pyramidal) runs exactly the pyramidal models (row 0), and 'other' (a type not in
 the list: striatal, midbrain, cerebellar, olfactory bulb ...) the all-cell-types set on its unknown
 cell-type token (row 7), never a named row.
-The C167 checkpoints trained with the blanking options (--ind_unknown_id 13 / --ct_unknown_id 7: the
-generalist, the interneuron GT-unknown set, spinal, all-cell-types) carry 14-row indicator / 8-row
-cell-type tables whose last row is a TRAINED unknown token; models are built with each checkpoint's own
-table sizes and the zero-row surgeries leave such tables alone (same ids 13 / 7). 13 / 7-row files (the
-specialists, the interneuron FIN set, older folders) still take an appended zero row.
+The C169 checkpoints (like C168) carry 13-row indicator / 7-row cell-type tables and take an appended zero row
+for an unseen indicator / cell type (ids 13 / 7). Older C167 files trained with the blanking options
+(--ind_unknown_id 13 / --ct_unknown_id 7) carry 14 / 8-row tables whose last row is a TRAINED unknown token;
+models are built with each checkpoint's own table sizes and the zero-row surgeries leave such tables alone.
 Reported counts of the pyramidal families can be divided by a photon-noise calibration
 (photon_calibration.py, applied by the caller to the reported streams only; see count_calibration_applies).
 
@@ -114,18 +113,18 @@ SEEDS = (1, 2, 3)
 
 NU_K = 0.6745 * math.sqrt(2.0) * 100.0   # nu = NU_K * sigma / sqrt(fps)  (train_mres.py:220)
 
-PV_FILE_FMT = "bsr_INabSYM24C167FIN_allin_{ind}_{band}_f0_s{seed}.pt"
+PV_FILE_FMT = "bsr_INabSYM24C169FIN_allin_{ind}_{band}_f0_s{seed}.pt"
 PV_FLAVORS = ("GCaMP6f", "GCaMP8s")   # filename slots = ACQUISITION REGIMES, not specialisations
-PV_GEN_FILE_FMT = "bsr_INabSYM24C168GTU_allin_ALL_{band}_f0_s{seed}.pt"
-SP_FILE_FMT = "bsr_SPabC168_pooled_s1sp_GCaMP6s_{band}_fD_s{seed}.pt"
-ALLCT_FILE_FMT = "bsr_INabALLCTSYM24C168_{ind}_{band}_s{seed}.pt"
+PV_GEN_FILE_FMT = "bsr_INabSYM24C169GTU_allin_ALL_{band}_f0_s{seed}.pt"
+SP_FILE_FMT = "bsr_SPabC169_pooled_s1sp_GCaMP6s_{band}_fD_s{seed}.pt"
+ALLCT_FILE_FMT = "bsr_INabALLCTSYM24C169_{ind}_{band}_s{seed}.pt"
 ALLCT_INDICATORS = ("GCaMP6f", "GCaMP8s", "GCaMP6s")   # + "ALL" for 'Other' (or model_set 'generalist')
 
 # Pyramidal / generalist band grids are NOT a constant: they differ per indicator (6s MID is
 # 3-35 Hz, 7f MID 8-60 Hz) and are read from each checkpoint's own saved args at routing time
 # (band_grids). The provenance string reports the grid of the band actually selected.
-SPEC_FILE_FMT = "bsr_FOftDEPLOYSYM24C167_{ind}_{band}_s{seed}.pt"
-GEN_FILE_FMT = "bsr_GTUftDEPLOYSYM24C168_ALL_{band}_s{seed}.pt"
+SPEC_FILE_FMT = "bsr_FOftDEPLOYSYM24C169_{ind}_{band}_s{seed}.pt"
+GEN_FILE_FMT = "bsr_GTUftDEPLOYSYM24C169_ALL_{band}_s{seed}.pt"
 
 
 #: Environment variable naming a folder that holds the SETSUNA checkpoints (it wins when set).
@@ -174,9 +173,10 @@ def models_installed(model_dir: Path) -> bool:
     return all((Path(model_dir) / name).is_file() for name in required_model_names())
 
 
-#: Every family's file name format. Each carries the edition of the training run that produced it: the families
-#: retrained for this release are C168 (no indicator or cell-type dropout; an unseen identity is an appended zero
-#: row), the pyramidal specialists and the interneuron models with ground truth are unchanged from C167.
+#: Every family's file name format. Each carries the edition of the training run that produced it: every family of
+#: this release is C169 (one dF/F convention across the training data, nu-conditioning jitter and native-noise
+#: windows; no indicator or cell-type dropout, an unseen identity is an appended zero row). The C167/C168 files of
+#: earlier releases are recognised by previous_release_files and never loaded.
 FILE_FMTS = (SPEC_FILE_FMT, GEN_FILE_FMT, PV_FILE_FMT, PV_GEN_FILE_FMT, SP_FILE_FMT, ALLCT_FILE_FMT)
 
 
@@ -184,7 +184,7 @@ def _edition(fmt: str) -> str:
     return re.search(r"C\d{3}(?!\d)", fmt).group(0)
 
 
-EDITION_TAG = max((_edition(f) for f in FILE_FMTS), key=lambda t: int(t[1:]))   # the release edition: "C168"
+EDITION_TAG = max((_edition(f) for f in FILE_FMTS), key=lambda t: int(t[1:]))   # the release edition: "C169"
 
 
 def _earlier_edition_pattern(fmt: str) -> "re.Pattern":
@@ -196,7 +196,7 @@ def _earlier_edition_pattern(fmt: str) -> "re.Pattern":
 
 def previous_release_files(model_dir) -> list:
     """The checkpoints in ``model_dir`` that an earlier release installed: a current family's file name with an
-    earlier edition (bsr_GTUftDEPLOYSYM24C167_ALL_MID_s1.pt beside the C168 one), which this JupiterScope never
+    earlier edition (bsr_GTUftDEPLOYSYM24C168_ALL_MID_s1.pt beside the C169 one), which this JupiterScope never
     loads. Anything else -- a fine-tuned or other checkpoint, a family no longer shipped -- is not one."""
     patterns = [(_earlier_edition_pattern(fmt), int(_edition(fmt)[1:])) for fmt in FILE_FMTS]
     folder = Path(model_dir)
@@ -269,7 +269,10 @@ NU_TRAIN_FLOOR = {
 #: training data's, e.g. from a different baseline convention) a model can read noise as spikes: counts several-fold
 #: too high and correlation near zero on single neurons. Measured on GENIE jGCaMP8 and Wei GCaMP6 recordings at 10 and
 #: 30 Hz: 0.25 removes those failures and leaves traces at the training data's scale unchanged; 0.5 starts to move
-#: normal traces. No noise is added; only the conditioning value is bounded.
+#: normal traces. The C169 models (trained with nu jitter) no longer fail that way (worst neuron at a tenth of the
+#: dF/F: 1.4-2.5x the true count without the guard); the guard is kept because it never engages at the training
+#: scale and, below it, moves median counts back toward their in-scale values without lowering correlation.
+#: No noise is added; only the conditioning value is bounded.
 NU_GUARD_K = 0.25
 
 

@@ -52,8 +52,8 @@ SETSUNA and its other dependencies about 30 s).
 
 ## 2. Get the models
 
-The trained models are published as an archive of a release of this repository (release v0.9.0, used by versions 0.9.x of
-the package, about 64 MB). They are downloaded automatically the first time you run SETSUNA. To install them
+The trained models are published as an archive of a release of this repository (release v1.0.1, used by version 1.0.1 of
+the package, about 64 MB; versions 0.9.x use release v0.9.0). They are downloaded automatically the first time you run SETSUNA. To install them
 beforehand, for example on a cluster node without internet access, run
 
     setsuna download-models
@@ -78,14 +78,14 @@ with `dff_from_fluorescence`, infers spikes at a 25-ms tolerance and compares th
     cd examples
     jupyter notebook demo.ipynb      # or: python demo.py (GPU if available), python demo.py --cpu
 
-Expected output (version 0.9.1):
+Expected output (version 1.0.1):
 
     recording        : 170 s at 30.5 Hz, 127 recorded spikes
-    SETSUNA rate     : 121.4 expected spikes in total (sum of out['rate'])
-    SETSUNA spikes   : 121 inferred spike times (tolerance 25 ms)
-    within +- 25 ms  : 95 of 127 recorded spikes matched (75%)
-    within +-100 ms  : 105 of 127 recorded spikes matched (83%)
-    smoothed rate    : correlation 0.947 with the recorded spikes (both 25-ms Gaussian)
+    SETSUNA rate     : 136.8 expected spikes in total (sum of out['rate'])
+    SETSUNA spikes   : 137 inferred spike times (tolerance 25 ms)
+    within +- 25 ms  : 104 of 127 recorded spikes matched (82%)
+    within +-100 ms  : 115 of 127 recorded spikes matched (91%)
+    smoothed rate    : correlation 0.958 with the recorded spikes (both 25-ms Gaussian)
     run time         : ...
 
 It runs in about 5 s on a GPU or a CPU, including loading the models (the models are downloaded first if they are not
@@ -114,14 +114,14 @@ pixel reads zero. If you already have dF/F from your own pipeline, use it direct
 is fractional and not z-scored.
 
 **The size of dF/F matters for counts, not for timing.** SETSUNA standardizes each trace itself, but it reads the noise
-level from the fractional dF/F, and the models were trained on dF/F of a typical size. Dividing by the
-neuropil-corrected baseline instead of the raw one (a common convention) makes dF/F 2-4 times larger. On recordings
-with simultaneous electrophysiology, doubling or halving dF/F changed the median correlation of the rate with the
-recorded spikes by 0.03 or less, but scaled the number of inferred spikes by about 1.2-1.6 (doubling) or 0.7-0.9
-(halving). Use one dF/F convention for
-recordings whose rates you compare. Traces whose noise level is far below anything in training (dF/F several times
-too small) are run as if at a floor of the training range (`setsuna.engine.NU_GUARD_K`), which prevents the large
-over-counts such traces otherwise produce.
+level from the fractional dF/F, and the models were trained on dF/F in the convention of `dff_from_fluorescence`.
+Dividing by the raw-fluorescence baseline instead (the convention of setsuna 0.9 and of some pipelines) makes dF/F
+smaller, about 2-3 times for cytosolic GCaMP with typical neuropil. On recordings with simultaneous electrophysiology
+(jGCaMP8 and GCaMP6, at 10 and 30 Hz), halving or doubling dF/F changed the median correlation of the rate with the
+recorded spikes by 0.03 or less, but scaled the number of inferred spikes by about 0.8-1.0 (halving) or 1.1-1.6
+(doubling). Use one dF/F convention for recordings whose rates you compare. Traces whose noise level is far below
+anything in training (dF/F several times too small) are run as if at a floor of the training range
+(`setsuna.engine.NU_GUARD_K`); at the training data's scale this never applies.
 
 **Frame rate.** Use the rate at which each neuron is sampled: for multi-plane imaging, the volume rate, not the
 line or plane rate.

@@ -32,10 +32,13 @@ setsuna run --npz traces.npz --fps 30 --indicator jGCaMP8s --tolerance-ms 10 --o
     pip install git+https://github.com/ryhattori/setsuna.git
 
 Requires Python >= 3.10 and PyTorch >= 2.2; install PyTorch with CUDA first for GPU inference (see the user guide).
-The trained models (release v0.9.0, about 64 MB) are downloaded the first time you run SETSUNA; to install them
+The trained models (release v1.0.1, about 64 MB) are downloaded the first time you run SETSUNA; to install them
 beforehand, run
 
     setsuna download-models
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). Version 1.0.1 ships new models (C169) and a new
+dF/F default in `dff_from_fluorescence`; versions 0.9.x and their models (release v0.9.0) remain available.
 
 ## Documentation
 
