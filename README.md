@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/banner.png" width="820"
+       alt="SETSUNA - Spike Estimation with Temporal Super-resolution, Universal across Neuron types and Acquisition settings">
+</p>
+
 # SETSUNA
 
 **Spike Estimation with Temporal Super-resolution, Universal across Neuron types and Acquisition settings.**
