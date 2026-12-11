@@ -257,4 +257,4 @@ neurons at 10.7 Hz about 17 s. Lower `batch_windows` if the GPU runs out of memo
 
 ## 10. Citing
 
-Hattori, R. Breaking the frame-rate limit of calcium imaging (2026).
+Hattori, R. Breaking the frame-rate limit of calcium imaging (in preparation, 2026).

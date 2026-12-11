@@ -53,7 +53,7 @@ extraction.
 
 ## Citation
 
-Hattori, R. Breaking the frame-rate limit of calcium imaging (2026).
+Hattori, R. Breaking the frame-rate limit of calcium imaging (in preparation, 2026).
 
 ## Licence
 
