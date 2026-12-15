@@ -14,9 +14,10 @@ electrophysiology was available in training.
 
 ![SETSUNA network](https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/img/network.png)
 
-The trace is conditioned additively on frame rate, noise level, indicator and cell type and processed by two conformer
-branches mixed by a gate; a count head and a within-frame head return 512 sub-bins per frame, from which the rate and
-spike times at the analysis's timing tolerance are decoded.
+The trace, with its frame rate, noise level, indicator and cell type as context, is processed by two branches of four
+conformer-style layers (convolution over neighbouring frames, self-attention within about 20 s, feed-forward network), whose
+outputs a gate mixes according to noise level and frame rate. A count head and a within-frame head return 512 sub-bins per
+frame, from which the rate and spike times at the analysis's timing tolerance are decoded.
 
 ```python
 import setsuna
@@ -53,7 +54,19 @@ extraction.
 
 ## Citation
 
-Hattori, R. Breaking the frame-rate limit of calcium imaging (in preparation, 2026).
+Hattori, R. Breaking the frame-rate limit of calcium imaging. *bioRxiv* (2026).
+[https://doi.org/10.64898/2026.12.12.773576](https://doi.org/10.64898/2026.12.12.773576)
+
+```bibtex
+@article{hattori2026setsuna,
+  author  = {Hattori, Ryoma},
+  title   = {Breaking the frame-rate limit of calcium imaging},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.12.773576},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.12.12.773576v1}
+}
+```
 
 ## Licence
 
