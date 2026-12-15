@@ -259,14 +259,3 @@ runs while the previous neuron is decoded): on an NVIDIA RTX 5090, an hour of re
 
 Hattori, R. Breaking the frame-rate limit of calcium imaging. *bioRxiv* (2026).
 [https://doi.org/10.64898/2026.12.12.773576](https://doi.org/10.64898/2026.12.12.773576)
-
-```bibtex
-@article{hattori2026setsuna,
-  author  = {Hattori, Ryoma},
-  title   = {Breaking the frame-rate limit of calcium imaging},
-  journal = {bioRxiv},
-  year    = {2026},
-  doi     = {10.64898/2026.12.12.773576},
-  url     = {https://www.biorxiv.org/content/10.64898/2026.12.12.773576v1}
-}
-```
