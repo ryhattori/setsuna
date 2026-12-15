@@ -14,10 +14,14 @@ electrophysiology was available in training.
 
 ![SETSUNA network](https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/img/network.png)
 
-The trace, with its frame rate, noise level, indicator and cell type as context, is processed by two branches of four
-conformer-style layers (convolution over neighbouring frames, self-attention within about 20 s, feed-forward network), whose
-outputs a gate mixes according to noise level and frame rate. A count head and a within-frame head return 512 sub-bins per
-frame, from which the rate and spike times at the analysis's timing tolerance are decoded.
+The network reads a window of dF/F, one sample per frame, together with the recording's frame rate, noise level,
+indicator and cell type and the time of each frame. Two branches of the same design, with separately learned weights,
+pass it through four layers. Each layer has three blocks: a convolution over 15 neighbouring frames, which sees the rise
+and decay of single transients; self-attention among the frames within about 20 s of recording (32-384 frames), which sees
+the baseline and the neighbouring events; and a feed-forward network. Each branch ends in two heads that return, for each
+of 512 sub-bins per frame, the expected number of spikes and where within the frame they fall, and a gate set by the
+noise level and frame rate mixes the two branches' outputs. The rate, and the spike times at the timing tolerance of the
+analysis, are decoded from these outputs.
 
 ```python
 import setsuna
@@ -26,7 +30,7 @@ out = setsuna.infer(dff, fps=30.0, indicator="jGCaMP8s", tolerance_ms=10)
 out["rate"]          # expected spikes per frame
 # for firing-rate analyses: infer(..., smooth_ms=25) adds out["rate_smooth"], the sub-frame rate smoothed with a
 # 25-ms Gaussian (spikes/s)
-out["spike_times"]   # spike times (s), decoded at 10-ms precision
+out["spike_times"]   # spike times (s), decoded for a 10-ms timing tolerance
 ```
 
 ```

@@ -2,8 +2,8 @@
 
 SETSUNA infers spikes from calcium-imaging traces on a time grid 512 times finer than the imaging frame. One network
 design serves frame rates from 1 to 120 Hz and the noise levels of real experiments, and generalizes across indicators and
-cell types, including those without ground truth in training; it is told the frame rate, the noise level, the indicator
-and the cell type of each recording, and returns
+cell types, including those without ground truth in training. You give it the frame rate, the indicator and the cell
+type of each recording; it measures the noise level of each trace itself and returns
 
 * a **rate**: the expected number of spikes in every frame (or in every 1/512 of a frame), optionally smoothed on a
   time grid finer than the frame, and
@@ -72,7 +72,7 @@ JupiterScope's model download installs the same release.
 `examples/demo.ipynb` (a Jupyter notebook, with plots; `pip install matplotlib jupyter`) and `examples/demo.py` (the
 same steps as a script) run SETSUNA on one jGCaMP8s neuron whose spikes were recorded electrically at the same time
 (`examples/jGCaMP8s_ANM479572_cell08.npz`, 0.2 MB: raw and neuropil fluorescence, frame times and spike times from
-DANDI:000168, CC BY 4.0; see `examples/DATA_LICENSE.md`). Both resample the 122-Hz recording to 30.5 Hz, computes dF/F
+DANDI:000168, CC BY 4.0; see `examples/DATA_LICENSE.md`). Both resample the 122-Hz recording to 30.5 Hz, compute dF/F
 with `dff_from_fluorescence`, infers spikes at a 25-ms tolerance and compares them with the recorded spikes:
 
     cd examples
@@ -148,7 +148,7 @@ line or plane rate.
 out = setsuna.infer(dff, fps=30.0, indicator="jGCaMP8s", cell_type="pyramidal", tolerance_ms=10)
 out["rate"]          # (n_neurons, n_frames) expected spikes per frame; x fps = spikes per second
 out["spike_times"]   # list of arrays, spike times in seconds from the first frame
-out["nu"]            # noise level of each trace (the standardized noise level used by CASCADE)
+out["nu"]            # noise level of each trace: median |frame-to-frame change of dF/F| / sqrt(fps) x 100 (CASCADE's nu)
 out["rate_smooth"]   # (n_neurons, n_bins) spikes per second on a sub-frame grid, Gaussian-smoothed (sigma 25 ms)
 ```
 
@@ -205,7 +205,7 @@ for trace in traces:
 | `indicator` | |
 |---|---|
 | `jGCaMP8s`, `jGCaMP8m`, `jGCaMP8f`, `jGCaMP7f`, `GCaMP6s`, `GCaMP6f`, `jRGECO1a` | models trained with ground truth for that indicator |
-| `other` | any other indicator: SETSUNA runs without an indicator identity |
+| `other` | any other indicator: runs the models trained without indicator identity |
 
 | `cell_type` | |
 |---|---|
@@ -215,9 +215,8 @@ for trace in traces:
 | `unknown` | cell type not known, probably pyramidal: runs the pyramidal models |
 | `other` | a cell type not listed (striatal, cerebellar, ...): runs without a cell-type identity |
 
-Choose the indicator you imaged even if it is not listed (use `other`), rather than the closest listed indicator:
-SETSUNA was tested this way, with the indicator or cell type withheld from training, and loses little in most
-populations.
+If your indicator or cell type is not listed, use `other` rather than the closest listed one: SETSUNA was tested this
+way, with the indicator or cell type withheld from training, and loses little in most populations.
 
 ## 7. Choosing the timing tolerance
 
@@ -249,11 +248,12 @@ number of decoded spikes, trading precision for recall.
 
 ## 9. Frame rates and speed
 
-Each indicator has three networks for overlapping frame-rate bands (about 1-10, 8-60 and 40-120 Hz; jRGECO1a to
-25 Hz); SETSUNA picks the one for your frame rate and averages three independently trained copies. On a GPU,
-`setsuna.infer` pipelines the neurons (one neuron's network pass runs while the previous neuron is decoded): on one
-recent NVIDIA GPU an hour of recording from 10,000 neurons takes about a minute or two, and an hour of 3,000 mesoscope
-neurons at 10.7 Hz about 17 s. Lower `batch_windows` if the GPU runs out of memory.
+Each model family has networks for two or three overlapping frame-rate bands, whose edges depend on the indicator
+(for jGCaMP8s about 1-10, 8-60 and 40-120 Hz; jRGECO1a up to 25 Hz); SETSUNA picks the band for your frame rate and
+averages three independently trained copies. On a GPU, `setsuna.infer` pipelines the neurons (one neuron's network pass
+runs while the previous neuron is decoded): on an NVIDIA RTX 5090, an hour of recording from 10,000 neurons takes about
+20 s at 5 Hz and about 90 s at 30 Hz, and an hour of 3,159 mesoscope neurons at 10.7 Hz 12-14 s. Lower
+`batch_windows` if the GPU runs out of memory.
 
 ## 10. Citing
 
