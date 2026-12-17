@@ -5,9 +5,9 @@
 Every checkpoint the engine can load is required (setsuna.models.expected_files); the script stops if one is missing
 and leaves out anything else in the folder. The archive holds the checkpoints and a SHA256SUMS.txt, and is
 reproducible (sorted names, fixed timestamps, stored uncompressed): the same checkpoints always give the same SHA-256.
-It is the archive both `setsuna` and JupiterScope's "Get SETSUNA models" download. Upload the .zip and .zip.sha256
+It is the archive `setsuna download-models` fetches. Upload the .zip and .zip.sha256
 as assets of a GitHub release of this repository and set MODEL_RELEASE, MODEL_ARCHIVE and MODEL_SHA256 in
-setsuna/models.py (and the matching constants in JupiterScope) to it.
+setsuna/models.py to it.
 """
 import hashlib
 import sys

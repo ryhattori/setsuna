@@ -31,7 +31,7 @@ estimates the dark level (the darkest 0.5% of the registered mean image, `mean_i
 neuropil median traces), subtracts it from F and Fneu when it is below zero, and says so in a warning;
 `return_info=True` returns the value subtracted. Recordings where every neuron's baseline is positive are not changed
 (bit for bit). `dark_offset=<number>` sets the level yourself, `dark_offset=None` turns the correction off; the
-command line has `--dark-offset` and `--mean-image`. JupiterScope applies the same correction, with the same result.
+command line has `--dark-offset` and `--mean-image`.
 
 **Rates and counts from 1.0.1 are therefore not directly comparable with those from 0.9.x**: re-run the
 whole dataset with one version.
@@ -45,8 +45,7 @@ whole dataset with one version.
 - The photon-noise count calibration (`setsuna.photon_calibration`, applied by the caller to reported counts of the
   pyramidal models) is refitted for the C169 models: `photon_calibration_optA_isorel_c169_v1.json` replaces
   `photon_calibration_optA_isorel_v1.json`. Same procedure and photon benchmark rows as before; out of fold, the
-  median count at 0.5 photons per frame goes from 4.0-10.4 times the true count to 1.4-2.6 times. JupiterScope uses
-  the same table.
+  median count at 0.5 photons per frame goes from 4.0-10.4 times the true count to 1.4-2.6 times.
 - `tools/package_models.py` writes the `.sha256` file with LF line endings, so `sha256sum -c` works on every system.
 
 **Earlier releases stay available.** Version 0.9.1 (`pip install setsuna==0.9.1`) and its models (release v0.9.0,

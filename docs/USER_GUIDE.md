@@ -65,8 +65,6 @@ into it; fill it with `setsuna download-models --model-dir <folder>`. Check with
 
     setsuna models
 
-JupiterScope's model download installs the same release.
-
 ## 3. Demo
 
 `examples/demo.ipynb` (a Jupyter notebook, with plots; `pip install matplotlib jupyter`) and `examples/demo.py` (the
@@ -121,8 +119,7 @@ median traces (a weaker estimate that can leave some cells uncorrected), and, if
 it from F and Fneu and computes dF/F again. A warning says what was done; `return_info=True` also returns it
 (`info["dark_offset"]`, the value subtracted). Recordings in which every neuron's raw baseline is positive are not
 changed. Frames still at or below zero are set to 0, with a warning. Pass a number (`dark_offset=-40` if dark pixels
-read -40) to set the dark level yourself, or `dark_offset=None` to turn the correction off. JupiterScope applies the
-same correction.
+read -40) to set the dark level yourself, or `dark_offset=None` to turn the correction off.
 
 ```python
 dff, info = setsuna.dff_from_fluorescence(F, Fneu, fps=30.0, mean_image=np.load("mean_image.npy"), return_info=True)

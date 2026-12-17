@@ -52,7 +52,7 @@ FLOOR_FRACTION = 0.1
 
 
 #: The dark level for dark_offset="auto": this percentile of the mean image's pixels (the darkest 0.5 %: vessels,
-#: unlabelled tissue, the field's edges, which collect almost no light). Same rule as JupiterScope's dF/F.
+#: unlabelled tissue, the field's edges, which collect almost no light).
 DARK_PERCENTILE = 0.5
 
 
@@ -91,7 +91,7 @@ def estimate_dark_level(F, Fneu=None, mean_image=None) -> "tuple[float, str]":
     (the registered movie's mean image) when given: the DARK_PERCENTILE percentile of its finite pixels -- averaging
     over the recording removes the noise, so the darkest pixels sit at the dark level plus the little light they get.
     Otherwise the same percentile of the neurons' and neuropil's median traces, a weaker estimate (no truly dark pixels
-    among them) that can only under-correct. (nan, "") when neither is available. Same rule as JupiterScope."""
+    among them) that can only under-correct. (nan, "") when neither is available."""
     import warnings
     if mean_image is not None:
         img = np.asarray(mean_image, dtype=np.float64)
@@ -132,7 +132,7 @@ def dff_from_fluorescence(F, Fneu=None, fps: float = 0.0, neuropil_coefficient: 
         (estimate_dark_level: the darkest 0.5 % of ``mean_image``, the registered movie's mean image, if given; else
         of the neurons' and neuropil median traces) and, if it is below zero, subtract it from F and Fneu and compute
         dF/F again, with a warning saying what was done. A recording where every neuron's raw baseline is positive is
-        not touched. JupiterScope applies the same correction.
+        not touched.
       * a number: the fluorescence value of no light, subtracted from F and Fneu first (e.g. -40 if dark pixels read -40).
       * None: no correction.
     Frames still at or below zero are returned as 0, with a warning.
@@ -324,7 +324,7 @@ def smooth_rate(counts, fps: float, bins_per_frame: int = 1, smooth_ms: float = 
 
 
 def _infer_fast(sess, X, rows, tol, gain, rate, nu, spikes, progress=False, sub=None, sub_k=0):
-    """Every row of X through the session the way JupiterScope's session runner does it (the paper's speed
+    """Every row of X through the session as fast as the engine allows (the paper's speed
     benchmark): on CUDA each row's forward is queued before the previous row is collected and decoded, the timing
     decoder decodes groups of rows per launch on a worker thread, the detection decoder runs on worker threads, and the
     per-row noise and z-score statistics are computed in blocks on a side thread. Same rates and spike times as

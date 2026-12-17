@@ -39,7 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
-#: The constants file shipped with this JupiterScope (beside this module).
+#: The constants file shipped with this release (beside this module).
 CONSTANTS_FILE = "photon_calibration_optA_isorel_c169_v1.json"
 #: Blocks of this many frames, at least MIN_BLOCKS of them (240 frames), for the photon-level estimate.
 BLOCK = 8

@@ -1,4 +1,4 @@
-"""SETSUNA spike inference for JupiterScope -- the sym24 deployment models.
+"""SETSUNA spike inference -- the sym24 deployment models.
 
 Engine only (no Qt). Wraps the vendored BinarySRHybrid checkpoints:
 
@@ -11,8 +11,8 @@ which is the path every published number was scored through. It includes the tai
 fix (the older `predict_stream` in `synaptic_timing.py` silently zeroes the last frames
 whenever (n - W) is not a multiple of W//2, and whole traces shorter than one window).
 
-Checkpoint sets (in the folder default_model_dir() finds: $JUPITERSCOPE_SETSUNA_MODEL_DIR,
-<runtime>/SETSUNA where the GUI's "Get SETSUNA models" installs them, or Pretrained_models/SETSUNA/):
+Checkpoint sets (in the folder default_model_dir() finds: the model-folder environment variable,
+the runtime folder's SETSUNA folder, or Pretrained_models/SETSUNA/):
   specialists : bsr_FOftDEPLOYSYM24C169_<IND>_<BAND>_s{1,2,3}.pt   (per indicator; GT-known)
   generalist  : bsr_GTUftDEPLOYSYM24C169_ALL_<BAND>_s{1,2,3}.pt    (indicator-agnostic set)
   interneurons: bsr_INabSYM24C169FIN_allin_<REGIME>_<BAND>_f0_s{1,2,3}.pt   (named indicators)
@@ -138,7 +138,7 @@ def runtime_model_dir() -> Path:
 
 
 def model_dir_candidates() -> list[Path]:
-    """The folders searched for the checkpoints, in order: $JUPITERSCOPE_SETSUNA_MODEL_DIR, the
+    """The folders searched for the checkpoints, in order: the model-folder environment variable, the
     runtime folder, and Pretrained_models/SETSUNA at the repo root (source checkouts made before
     the runtime folder was used)."""
     out = []
@@ -196,7 +196,7 @@ def _earlier_edition_pattern(fmt: str) -> "re.Pattern":
 
 def previous_release_files(model_dir) -> list:
     """The checkpoints in ``model_dir`` that an earlier release installed: a current family's file name with an
-    earlier edition (bsr_GTUftDEPLOYSYM24C168_ALL_MID_s1.pt beside the C169 one), which this JupiterScope never
+    earlier edition (bsr_GTUftDEPLOYSYM24C168_ALL_MID_s1.pt beside the C169 one), which this release never
     loads. Anything else -- a fine-tuned or other checkpoint, a family no longer shipped -- is not one."""
     patterns = [(_earlier_edition_pattern(fmt), int(_edition(fmt)[1:])) for fmt in FILE_FMTS]
     folder = Path(model_dir)
@@ -215,7 +215,7 @@ def previous_release_files(model_dir) -> list:
 
 
 def default_model_dir() -> Path:
-    """The folder the checkpoints are loaded from: $JUPITERSCOPE_SETSUNA_MODEL_DIR when set, else
+    """The folder the checkpoints are loaded from: the model-folder environment variable when set, else
     the first searched folder that holds them in full, else the first that holds the generalist set (an older
     install still runs), else the runtime folder (where they get installed, so a missing-model error names the
     place to put them)."""
@@ -1118,8 +1118,8 @@ def prewarm_compile_async(needed: bool = True) -> None:
     _compile_available, as without a prewarm).
 
     The first ``torch.compile`` in a process makes inductor hash all 2,141 module files of
-    the installed torch (``torch_key``; now set from ``jupiterscope.torch_key_cache`` when its
-    on-disk cache exists). With a warm OS file cache that is under a second; after a
+    the installed torch (``torch_key``; now set from an on-disk cache
+    when one exists). With a warm OS file cache that is under a second; after a
     pipeline has streamed 100+ GB of movie through the page cache it measured 13 s, all of
     it on the SETSUNA stage's critical path ("Loading SETSUNA models"). Calling this as
     early as possible lets that run under trace loading, dF/F and the checkpoint loads;

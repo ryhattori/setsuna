@@ -53,9 +53,6 @@ beforehand, run
 preparing input, choosing the indicator, cell type and timing tolerance, rates-only and sub-frame outputs, and
 reading the output.
 
-SETSUNA is also built into JupiterScope, which runs it from a GUI after registration, segmentation and fluorescence
-extraction.
-
 ## Citation
 
 Hattori, R. Breaking the frame-rate limit of calcium imaging. *bioRxiv* (2026).

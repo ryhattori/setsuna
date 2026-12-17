@@ -1,14 +1,13 @@
-"""JupiterScope's folders outside a dataset: the runtime folder and the models folder.
+"""Folders outside a dataset: the runtime folder and the models folder.
 
-The runtime folder holds what JupiterScope downloads or remembers (SETSUNA's models, the remembered
-folders and panel settings, caches): ``$JUPITERSCOPE_RUNTIME_DIR``,
+The runtime folder holds what is downloaded or remembered (SETSUNA's models, settings, caches): the
+runtime-folder environment variable,
 else ``.jupiterscope_runtime`` beside the package when that exists, else ``~/.jupiterscope_runtime``.
 The models folder holds the segmentation models, the GT sets and the spine and bouton models:
 ``~/jupiterscope_seg``.
 
-Jupiter2p, as JupiterScope was called before, named them ``.jupiter2p_runtime`` and
-``jupiter2p_seg``. An installation that has one of those (and not the new one) keeps using it, so
-nothing is downloaded, trained or set again; nothing is moved.
+An installation that has a folder under its earlier name (and not the new one) keeps using it, so
+nothing is downloaded or set again; nothing is moved.
 """
 from __future__ import annotations
 

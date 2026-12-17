@@ -1,4 +1,4 @@
-"""Per-session checks of JupiterScope's own GPU kernels (NVRTC and Triton), one rule for every pipeline.
+"""Per-session checks of the custom GPU kernels (NVRTC and Triton), one rule for every pipeline.
 
 A custom kernel stands in for a PyTorch operation (cuDNN, cuBLAS, an ATen kernel, an eager chain) or for a CPU
 computation. Whether it gives that path's values depends on the GPU: the kernel's own arithmetic is fixed, but the

@@ -2,8 +2,7 @@
 
 Each release carries one archive of checkpoints (setsuna_models_v<version>.zip) and its SHA-256 checksum
 (setsuna_models_v<version>.zip.sha256). download() fetches the archive of a release (default: the latest), checks it and
-unpacks it into the model folder (default: $SETSUNA_MODEL_DIR, else ~/.setsuna/models). JupiterScope's model download
-uses the same release assets.
+unpacks it into the model folder (default: $SETSUNA_MODEL_DIR, else ~/.setsuna/models).
 """
 from __future__ import annotations
 
