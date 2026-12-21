@@ -196,7 +196,7 @@ r["rate_smooth"], r["t_smooth"]                      # spikes/s and bin times (s
 
 The values are those of the whole recording cut to the window (the edges are smoothed with the data around them).
 
-**A smoothed rate that keeps timing within the frame.** Smooth the decoded spikes rather than the count stream:
+**A smoothed rate that keeps timing within the frame (recommended when that timing matters more than accuracy as a rate).** Smooth the decoded spikes rather than the count stream:
 
 ```python
 out = setsuna.infer(dff, fps=30.0, indicator="jGCaMP8s", tolerance_ms=10, bins_per_frame=16)
