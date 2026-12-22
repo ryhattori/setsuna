@@ -17,7 +17,7 @@ electrophysiology was available in training.
 The network reads a window of dF/F, one sample per frame, together with the recording's frame rate, noise level,
 indicator and cell type and the time of each frame. Two branches of the same design, with separately learned weights,
 pass it through four layers. Each layer has three blocks: a convolution over 15 neighbouring frames, which sees the rise
-and decay of single transients; self-attention among the frames within about 20 s of recording (32-384 frames), which sees
+and decay of single transients; self-attention among the frames within 20 s of recording, limited to 32-384 frames, which sees
 the baseline and the neighbouring events; and a feed-forward network. Each branch ends in two heads that return, for each
 of 512 sub-bins per frame, the expected number of spikes and where within the frame they fall, and a gate set by the
 noise level and frame rate mixes the two branches' outputs. The rate, and the spike times at the timing tolerance of the
