@@ -173,7 +173,7 @@ or from the command line:
 it is a staircase. For firing-rate analyses, plots and trial averages, pass `smooth_ms=25` (command line:
 `--smooth-ms 25`): `out["rate_smooth"]` is then the model's sub-frame count stream (the count head's 512 bins per frame, sum-pooled to k bins per frame, the
 smallest power of two that makes a bin at most a quarter of the smoothing width) smoothed with a Gaussian of sigma
-`smooth_ms`, in spikes/s; `out["t_smooth"]` holds the bin centres in seconds from the first frame. `rate`, `spike_times`
+`smooth_ms`, in spikes/s; `out["t_smooth"]` holds the bin centers in seconds from the first frame. `rate`, `spike_times`
 and the other outputs are returned as usual, and frame totals equal `rate`. We use 25 ms at every frame rate. The count
 stream is nearly flat within each frame: timing within the frame comes from the within-frame output and reaches
 you through `spike_times`, so use them for the timing of single spikes. In particular, for the

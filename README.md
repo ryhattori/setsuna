@@ -12,30 +12,30 @@ design, conditioned on frame rate, noise level, indicator and cell type, serves 
 levels of real experiments, and generalizes across indicators and cell types, including those for which no simultaneous
 electrophysiology was available in training.
 
-![SETSUNA network](https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/img/network.png)
-
-The network reads a window of dF/F, one sample per frame, together with the recording's frame rate, noise level,
-indicator and cell type and the time of each frame. Two branches of the same design, with separately learned weights,
-pass it through four layers. Each layer has three blocks: a convolution over 15 neighbouring frames, which sees the rise
-and decay of single transients; self-attention among the frames within 20 s of recording, limited to 32-384 frames, which sees
-the baseline and the neighbouring events; and a feed-forward network. Each branch ends in two heads that return, for each
-of 512 sub-bins per frame, the expected number of spikes and where within the frame they fall, and a gate set by the
-noise level and frame rate mixes the two branches' outputs. The rate, and the spike times at the timing tolerance of the
-analysis, are decoded from these outputs.
+## Quick start
 
 ```python
-import setsuna
-dff = setsuna.dff_from_fluorescence(F, Fneu, fps=30.0)          # raw + neuropil fluorescence -> fractional dF/F
-out = setsuna.infer(dff, fps=30.0, indicator="jGCaMP8s", tolerance_ms=10)
+import numpy as np, setsuna
+F, Fneu = np.load("F.npy"), np.load("Fneu.npy")   # fluorescence and neuropil, neurons x frames (e.g. from Suite2p)
+dff = setsuna.dff_from_fluorescence(F, Fneu, fps=30.0)
+out = setsuna.infer(dff, fps=30.0, indicator="jGCaMP8s", cell_type="pyramidal", tolerance_ms=10, smooth_ms=25)
+out["rate_smooth"]   # smoothed sub-frame rate (spikes/s); bin times in out["t_smooth"]
+out["spike_times"]   # spike times (s), one array per neuron
 out["rate"]          # expected spikes per frame
-# for firing-rate analyses: infer(..., smooth_ms=25) adds out["rate_smooth"], the sub-frame rate smoothed with a
-# 25-ms Gaussian (spikes/s)
-out["spike_times"]   # spike times (s), decoded for a 10-ms timing tolerance
 ```
 
+or from the command line:
+
 ```
-setsuna run --npz traces.npz --fps 30 --indicator jGCaMP8s --tolerance-ms 10 --out spikes.npz
+setsuna run --F F.npy --Fneu Fneu.npy --fps 30 --indicator jGCaMP8s --tolerance-ms 10 --smooth-ms 25 --out spikes.npz
 ```
+
+**Which output to use**
+
+* **Firing-rate analyses** (tuning, correlations, population activity): `rate_smooth`, from `infer(..., smooth_ms=25)`
+* **Timing analyses** (latency, synchrony, timing within the frame): `spike_times`, with `tolerance_ms` set to the
+  precision you need
+* **Frame-by-frame analyses**: `rate`
 
 ## Install
 
@@ -46,6 +46,21 @@ The trained models (release v1.0.1, about 64 MB) are downloaded the first time y
 beforehand, run
 
     setsuna download-models
+
+## How it works
+
+![SETSUNA network](https://raw.githubusercontent.com/ryhattori/setsuna/main/docs/img/network.png)
+
+*Top: the network. Bottom: one layer enlarged. All layers in both branches have the same design. Schematic.*
+
+The network reads a window of dF/F, one sample per frame, together with the recording's frame rate, noise level,
+indicator and cell type and the time of each frame. Two branches of the same design, with separately learned weights,
+pass it through four layers. Each layer has three blocks: a convolution over 15 neighboring frames, which sees the rise
+and decay of single transients; self-attention among the frames within 20 s of recording, limited to 32-384 frames, which sees
+the baseline and the neighboring events; and a feed-forward network. Each branch ends in two heads that return, for each
+of 512 sub-bins per frame, the expected number of spikes and where within the frame they fall, and a gate set by the
+noise level and frame rate mixes the two branches' outputs. The rate, and the spike times at the timing tolerance of the
+analysis, are decoded from these outputs.
 
 ## Documentation
 
@@ -58,7 +73,7 @@ reading the output.
 Hattori, R. Breaking the frame-rate limit of calcium imaging. *bioRxiv* (2026).
 [https://doi.org/10.64898/2026.12.12.773576](https://doi.org/10.64898/2026.12.12.773576)
 
-## Licence
+## License
 
 Copyright (C) 2026 Ryoma Hattori.
 

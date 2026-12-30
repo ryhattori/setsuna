@@ -46,7 +46,7 @@ def _true_recording(n=9, T=2400, seed=21):
 
 def _mean_image(dark):
     img = np.random.default_rng(5).uniform(5, 400, (120, 160))
-    img[:, :8] = 0.0                                                  # unlabelled edge: no light (5 % of pixels)
+    img[:, :8] = 0.0                                                  # unlabeled edge: no light (5 % of pixels)
     return (img + dark).astype(np.float32)
 
 

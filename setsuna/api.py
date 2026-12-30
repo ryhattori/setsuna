@@ -7,7 +7,7 @@
 
     out = setsuna.infer(dff, fps=30.0, smooth_ms=25)                  # recommended for rate analyses:
     out["rate_smooth"]     # (n_neurons, n_bins) spikes/s on a fine time grid, Gaussian-smoothed (sigma 25 ms)
-    out["t_smooth"]        # (n_bins,) bin centres, seconds from the first frame
+    out["t_smooth"]        # (n_bins,) bin centers, seconds from the first frame
     setsuna.smooth_rate(out["count"], fps=30.0, bins_per_frame=out["bins_per_frame"], neurons=[0, 5])   # from a
                            # sub-frame count stream (infer(..., bins_per_frame=16)), for any neurons and time window
     out["spike_times"]     # list of 1-D arrays, spike times in seconds from the first frame
@@ -52,7 +52,7 @@ FLOOR_FRACTION = 0.1
 
 
 #: The dark level for dark_offset="auto": this percentile of the mean image's pixels (the darkest 0.5 %: vessels,
-#: unlabelled tissue, the field's edges, which collect almost no light).
+#: unlabeled tissue, the field's edges, which collect almost no light).
 DARK_PERCENTILE = 0.5
 
 
@@ -288,7 +288,7 @@ def smooth_rate(counts, fps: float, bins_per_frame: int = 1, smooth_ms: float = 
     timing within the frame). For any subset: ``neurons`` (indices) and a time window ``start_s``..``end_s`` (seconds from
     the first frame; padded internally by the kernel width, so the values equal those of the whole recording). Memory
     scales with the subset. ``out_path`` writes the result to a .npy file and returns it memory-mapped. ``device``: a torch
-    device to smooth on (default: CPU, scipy). Returns ``rate_smooth``, ``t_smooth`` (bin centres, seconds from the first
+    device to smooth on (default: CPU, scipy). Returns ``rate_smooth``, ``t_smooth`` (bin centers, seconds from the first
     frame), ``bins_per_frame`` (k) and ``smooth_ms``."""
     if not float(smooth_ms) > 0:
         raise ValueError("smooth_ms must be positive")
@@ -465,7 +465,7 @@ def infer(dff, fps: float, indicator: str = "jGCaMP8s", cell_type: str = "pyrami
     ``smooth_ms`` (recommended for rate analyses: 25, i.e. SMOOTH_MS, at every frame rate; default None = off) also returns
     ``rate_smooth``: the model's sub-frame count stream (the count head's 512 bins per frame, sum-pooled to k bins per
     frame, k = the smallest power of two whose bin is at most sigma/4) smoothed with a Gaussian of that sigma, in spikes/s,
-    and ``t_smooth``, the bin centres in seconds from the first frame. ``rate``, ``spike_times`` and the rest are returned
+    and ``t_smooth``, the bin centers in seconds from the first frame. ``rate``, ``spike_times`` and the rest are returned
     as usual; frame totals equal ``rate``. For timing of single spikes use ``spike_times``. With smoothing on, ``rate`` at
     <= 10 Hz can differ from a run without it in the last float32 digit (the pooled GPU path sums in another order);
     spike times are identical. An in-memory ``rate_smooth`` above ``max_smooth_gb`` GiB (default 2) is refused before
