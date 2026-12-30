@@ -7,7 +7,7 @@
 
 **Spike Estimation with Temporal Super-resolution, Universal across Neuron types and Acquisition settings.**
 
-SETSUNA infers spikes from two-photon calcium imaging on a time grid 512 times finer than the imaging frame. One network
+SETSUNA infers spikes from two-photon calcium imaging on a time grid finer than the imaging frame. One network
 design, conditioned on frame rate, noise level, indicator and cell type, serves frame rates from 1 to 120 Hz and the noise
 levels of real experiments, and generalizes across indicators and cell types, including those for which no simultaneous
 electrophysiology was available in training.
